@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ketchameni Mougang — Calculateur Erlang</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════ */
+:root {
+  --black:   #0A0A0A;
+  --dark:    #111111;
+  --mid:     #1E1E1E;
+  --border:  #2A2A2A;
+  --dim:     #3A3A3A;
+  --muted:   #666666;
+  --soft:    #999999;
+  --light:   #CCCCCC;
+  --near:    #E8E8E8;
+  --white:   #F5F5F5;
+  --pure:    #FFFFFF;
+  --accent:  #FFFFFF;
+  --danger:  #FF4444;
+  --warn:    #FFAA00;
+  --ok:      #44FF88;
+  --r: 0px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+font-family: ‘IBM Plex Sans’, sans-serif;
+background: var(–black);
+color: var(–white);
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Grid texture overlay */
+body::before {
+content: ‘’;
+position: fixed; inset: 0;
+background-image:
+linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+background-size: 60px 60px;
+pointer-events: none; z-index: 0;
+}
+
+/* ═══════════════════════════════════════
+TOPBAR
+═══════════════════════════════════════ */
+.topbar {
+position: sticky; top: 0; z-index: 100;
+background: var(–black);
+border-bottom: 1px solid var(–border);
+padding: 0 40px;
+display: flex; align-items: center; justify-content: space-between;
+height: 64px;
+}
+
+.brand { display: flex; align-items: baseline; gap: 12px; }
+
+.brand-name {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 22px;
+color: var(–white);
+letter-spacing: .08em;
+line-height: 1;
+}
+
+.brand-badge {
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 10px;
+font-weight: 500;
+color: var(–muted);
+letter-spacing: .15em;
+border: 1px solid var(–dim);
+padding: 3px 8px;
+}
+
+.topbar-nav {
+display: flex; gap: 2px;
+}
+
+.tnav {
+padding: 7px 14px;
+border: 1px solid transparent;
+background: transparent;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 11px;
+font-weight: 500;
+color: var(–muted);
+cursor: pointer;
+transition: all .15s;
+letter-spacing: .06em;
+text-transform: uppercase;
+}
+
+.tnav:hover { border-color: var(–dim); color: var(–light); }
+.tnav.active { background: var(–white); color: var(–black); border-color: var(–white); }
+
+/* ═══════════════════════════════════════
+MAIN
+═══════════════════════════════════════ */
+.main {
+position: relative; z-index: 1;
+max-width: 1360px; margin: 0 auto;
+padding: 48px 40px 80px;
+}
+
+/* ═══════════════════════════════════════
+HERO
+═══════════════════════════════════════ */
+.hero {
+margin-bottom: 56px;
+border-bottom: 1px solid var(–border);
+padding-bottom: 40px;
+animation: fadeUp .5s ease both;
+}
+
+.hero-eyebrow {
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 10px;
+font-weight: 500;
+color: var(–muted);
+letter-spacing: .2em;
+text-transform: uppercase;
+margin-bottom: 12px;
+display: flex; align-items: center; gap: 10px;
+}
+
+.hero-eyebrow::before {
+content: ‘’;
+display: inline-block;
+width: 24px; height: 1px;
+background: var(–muted);
+}
+
+.hero h1 {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(48px, 7vw, 96px);
+color: var(–white);
+line-height: .95;
+letter-spacing: .02em;
+margin-bottom: 16px;
+}
+
+.hero h1 .outline {
+-webkit-text-stroke: 1px var(–white);
+color: transparent;
+}
+
+.hero-sub {
+font-size: 14px;
+color: var(–muted);
+max-width: 480px;
+line-height: 1.7;
+font-weight: 300;
+}
+
+/* ═══════════════════════════════════════
+SECTION TABS (MODE SELECTOR)
+═══════════════════════════════════════ */
+.mode-tabs {
+display: flex; gap: 0;
+border: 1px solid var(–border);
+width: fit-content;
+margin-bottom: 40px;
+animation: fadeUp .5s ease .08s both;
+}
+
+.mtab {
+padding: 12px 22px;
+border-right: 1px solid var(–border);
+border: none;
+border-right: 1px solid var(–border);
+background: transparent;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 11px;
+font-weight: 500;
+color: var(–muted);
+cursor: pointer;
+transition: all .15s;
+letter-spacing: .08em;
+text-transform: uppercase;
+display: flex; align-items: center; gap: 8px;
+}
+
+.mtab:last-child { border-right: none; }
+.mtab svg { width: 12px; height: 12px; }
+.mtab:hover { background: var(–mid); color: var(–light); }
+.mtab.active { background: var(–white); color: var(–black); }
+
+/* ═══════════════════════════════════════
+PAGE SECTIONS
+═══════════════════════════════════════ */
+.psec { display: none; }
+.psec.active { display: block; animation: fadeUp .3s ease both; }
+
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(16px); }
+to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════
+LAYOUT
+═══════════════════════════════════════ */
+.grid2 {
+display: grid;
+grid-template-columns: 380px 1fr;
+gap: 1px;
+background: var(–border);
+border: 1px solid var(–border);
+}
+
+@media (max-width: 900px) {
+.grid2 { grid-template-columns: 1fr; }
+.topbar { padding: 0 16px; }
+.main   { padding: 32px 16px 60px; }
+.topbar-nav { display: none; }
+.hero h1 { font-size: 48px; }
+.mode-tabs { flex-wrap: wrap; }
+}
+
+/* ═══════════════════════════════════════
+PANEL
+═══════════════════════════════════════ */
+.panel {
+background: var(–dark);
+padding: 28px;
+}
+
+.panel-head {
+padding-bottom: 18px;
+border-bottom: 1px solid var(–border);
+margin-bottom: 22px;
+}
+
+.panel-label {
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 9px;
+font-weight: 600;
+color: var(–muted);
+letter-spacing: .2em;
+text-transform: uppercase;
+margin-bottom: 4px;
+}
+
+.panel-title {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 20px;
+color: var(–white);
+letter-spacing: .06em;
+}
+
+/* ═══════════════════════════════════════
+FORM
+═══════════════════════════════════════ */
+.fg { margin-bottom: 18px; }
+.fg:last-child { margin-bottom: 0; }
+
+label {
+display: flex; align-items: center; gap: 6px;
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 10px; font-weight: 600;
+letter-spacing: .12em; text-transform: uppercase;
+color: var(–soft); margin-bottom: 7px;
+}
+
+label .tip {
+display: inline-flex; align-items: center; justify-content: center;
+width: 14px; height: 14px; border: 1px solid var(–dim);
+color: var(–muted); font-size: 9px; cursor: help; position: relative;
+}
+
+label .tip:hover::after {
+content: attr(data-t);
+position: absolute; left: 50%; bottom: calc(100% + 7px);
+transform: translateX(-50%);
+background: var(–white); color: var(–black);
+font-family: ‘IBM Plex Sans’, sans-serif; font-size: 11px;
+font-weight: 400; text-transform: none; letter-spacing: 0;
+padding: 6px 10px; white-space: nowrap; z-index: 50; pointer-events: none;
+width: max-content; max-width: 220px;
+}
+
+.iw { position: relative; }
+
+.iw input, .iw select {
+width: 100%; padding: 11px 48px 11px 14px;
+border: 1px solid var(–border);
+background: var(–black);
+font-family: ‘IBM Plex Mono’, monospace;
+font-size: 14px; color: var(–white);
+outline: none; transition: all .15s;
+appearance: none;
+}
+
+.iw input:focus, .iw select:focus {
+border-color: var(–white);
+background: var(–mid);
+}
+
+.iw input::placeholder { color: var(–dim); }
+.iunit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: ‘IBM Plex Mono’, monospace; font-size: 10px; color: var(–muted); pointer-events: none; }
+
+.iw2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Mode toggle */
+.mtog {
+display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+border: 1px solid var(–border);
+}
+
+.mbtn {
+padding: 10px; border: none; background: transparent;
+font-family: ‘IBM Plex Mono’, monospace; font-size: 10px; font-weight: 600;
+color: var(–muted); cursor: pointer; transition: all .15s;
+text-align: center; text-transform: uppercase; letter-spacing: .1em;
+border-right: 1px solid var(–border);
+}
+
+.mbtn:last-child { border-right: none; }
+.mbtn.active { background: var(–white); color: var(–black); }
+
+/* Calc button */
+.cbtn {
+width: 100%; padding: 14px;
+border: 1px solid var(–white);
+background: var(–white); color: var(–black);
+font-family: ‘Bebas Neue’, sans-serif; font-size: 16px;
+cursor: pointer; transition: all .15s;
+display: flex; align-items: center; justify-content: center; gap: 10px;
+margin-top: 8px; letter-spacing: .1em;
+}
+
+.cbtn:hover { background: transparent; color: var(–white); }
+.cbtn:active { transform: scale(0.99); }
+.cbtn svg { width: 16px; height: 16px; }
+
+/* Helper subcard */
+.subcard {
+background: var(–black); border: 1px solid var(–border);
+padding: 14px 16px; margin-bottom: 16px;
+}
+
+.subcard-label {
+font-family: ‘IBM Plex Mono’, monospace; font-size: 9px; font-weight: 600;
+color: var(–muted); text-transform: uppercase; letter-spacing: .15em;
+margin-bottom: 10px;
+}
+
+.sub-calc-btn {
+width: 100%; padding: 9px;
+border: 1px solid var(–dim); background: transparent;
+color: var(–soft); font-family: ‘IBM Plex Mono’, monospace;
+font-size: 10px; font-weight: 600; cursor: pointer; transition: all .15s;
+text-transform: uppercase; letter-spacing: .08em;
+}
+
+.sub-calc-btn:hover { border-color: var(–white); color: var(–white); }
+
+/* Info box */
+.ibox {
+border-left: 2px solid var(–dim);
+padding: 10px 14px; margin-bottom: 18px;
+font-size: 12px; color: var(–muted); line-height: 1.7;
+}
+.ibox strong { color: var(–light); font-weight: 500; }
+
+/* ═══════════════════════════════════════
+RESULTS PANEL
+═══════════════════════════════════════ */
+.res-col {
+background: var(–black);
+display: flex; flex-direction: column;
+}
+
+/* Hero result */
+.res-hero {
+padding: 32px 32px 24px;
+border-bottom: 1px solid var(–border);
+position: relative; overflow: hidden;
+}
+
+.res-hero::before {
+content: attr(data-n);
+position: absolute; right: -10px; bottom: -30px;
+font-family: ‘Bebas Neue’, sans-serif; font-size: 200px;
+color: rgba(255,255,255,.03); line-height: 1; pointer-events: none;
+transition: all .5s ease;
+}
+
+.rh-label {
+font-family: ‘IBM Plex Mono’, monospace; font-size: 9px; font-weight: 600;
+color: var(–muted); letter-spacing: .2em; text-transform: uppercase; margin-bottom: 8px;
+}
+
+.rh-num {
+font-family: ‘Bebas Neue’, sans-serif; font-size: 80px;
+color: var(–white); line-height: .9; margin-bottom: 4px;
+transition: all .4s ease;
+}
+
+.rh-unit { font-size: 13px; color: var(–muted); font-weight: 300; margin-bottom: 20px; }
+
+.rh-rule { height: 1px; background: var(–border); margin-bottom: 16px; }
+
+.rh-meta { display: flex; gap: 28px; flex-wrap: wrap; }
+.rh-stat-num { font-family: ‘IBM Plex Mono’, monospace; font-size: 15px; color: var(–white); font-weight: 500; }
+.rh-stat-lbl { font-family: ‘IBM Plex Mono’, monospace; font-size: 9px; color: var(–muted); text-transform: uppercase; letter-spacing: .1em; margin-top: 2px; }
+
+/* Stats grid */
+.sgrid {
+display: grid; grid-template-columns: 1fr 1fr;
+border-bottom: 1px solid var(–border);
+}
+
+.scard {
+padding: 18px 20px;
+border-right: 1px solid var(–border);
+border-bottom: 1px solid var(–border);
+}
+
+.scard:nth-child(even) { border-right: none; }
+.scard:nth-child(3), .scard:nth-child(4) { border-bottom: none; }
+
+.slbl {
+font-family: ‘IBM Plex Mono’, monospace; font-size: 9px;
+color: var(–muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px;
+}
+
+.sval {
+font-family: ‘Bebas Neue’, sans-serif; font-size: 28px;
+color: var(–white); line-height: 1; margin-bottom: 2px;
+transition: all .4s ease;
+}
+
+.sunit { font-size: 10px; color: var(–muted); font-family: ‘IBM Plex Mono’, monospace; }
+
+.sbar { height: 2px; background: var(–border); overflow: hidden; margin-top: 10px; }
+.sbar-f { height: 100%; background: var(–white); transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+/* ═══════════════════════════════════════
+CHART
+═══════════════════════════════════════ */
+.chart-wrap {
+flex: 1;
+border-bottom: 1px solid var(–border);
+padding: 20px;
+}
+
+.chart-header {
+display: flex; align-items: center; justify-content: space-between;
+margin-bottom: 12px;
+}
+
+.chart-title {
+font-family: ‘IBM Plex Mono’, monospace; font-size: 10px; font-weight: 600;
+color: var(–muted); text-transform: uppercase; letter-spacing: .12em;
+}
+
+.chart-area {
+position: relative; height: 180px;
+background: var(–black); border: 1px solid var(–border); overflow: hidden;
+}
+
+.chart-canvas { width: 100%; height: 100%; }
+
+.chart-ph {
+position: absolute; inset: 0; display: flex; align-items: center;
+justify-content: center; flex-direction: column; gap: 6px;
+color: var(–dim); font-family: ‘IBM Plex Mono’, monospace; font-size: 11px;
+}
+
+.chart-ph svg { width: 24px; height: 24px; opacity: .3; }
+
+/* ═══════════════════════════════════════
+TABLE
+═══════════════════════════════════════ */
+.tbl-wrap { overflow: auto; max-height: 320px; }
+.tbl-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+.tbl-wrap::-webkit-scrollbar-thumb { background: var(–border); }
+
+table { width: 100%; border-collapse: collapse; font-family: ‘IBM Plex Mono’, monospace; font-size: 12px; }
+
+thead th {
+padding: 10px 14px; text-align: left;
+font-size: 9px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+color: var(–muted); border-bottom: 1px solid var(–border);
+background: var(–dark); position: sticky; top: 0; z-index: 2;
+}
+
+tbody td { padding: 9px 14px; color: var(–light); border-bottom: 1px solid var(–border); }
+tbody tr:hover td { background: var(–mid); }
+tbody tr.hl td { background: var(–mid); color: var(–white); }
+tbody tr.hl td:first-child { border-left: 2px solid var(–white); padding-left: 12px; }
+
+.bc { display: inline-flex; align-items: center; padding: 2px 7px; font-size: 10px; font-weight: 600; }
+.bc-ok  { border: 1px solid var(–ok);    color: var(–ok); }
+.bc-w   { border: 1px solid var(–warn);  color: var(–warn); }
+.bc-bad { border: 1px solid var(–danger); color: var(–danger); }
+
+/* ═══════════════════════════════════════
+SIMULATION
+═══════════════════════════════════════ */
+.sim-layout {
+display: grid; grid-template-columns: 360px 1fr;
+gap: 1px; background: var(–border); border: 1px solid var(–border);
+}
+
+@media(max-width:900px) { .sim-layout { grid-template-columns: 1fr; } }
+
+.sim-controls { background: var(–dark); padding: 28px; }
+
+.sim-btn {
+width: 100%; padding: 13px;
+border: 1px solid var(–white); background: var(–white); color: var(–black);
+font-family: ‘Bebas Neue’, sans-serif; font-size: 15px;
+cursor: pointer; transition: all .15s; letter-spacing: .1em;
+display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+.sim-btn:hover { background: transparent; color: var(–white); }
+.sim-btn.stop { background: transparent; border-color: var(–danger); color: var(–danger); }
+.sim-btn.stop:hover { background: var(–danger); color: var(–black); }
+.sim-btn.reset { background: transparent; border-color: var(–dim); color: var(–muted); }
+.sim-btn.reset:hover { border-color: var(–white); color: var(–white); }
+
+.sim-results { background: var(–black); display: flex; flex-direction: column; }
+
+.sim-stats {
+display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
+border-bottom: 1px solid var(–border);
+}
+
+.sim-stat {
+padding: 16px 18px; border-right: 1px solid var(–border);
+}
+.sim-stat:last-child { border-right: none; }
+
+.ss-num {
+font-family: ‘Bebas Neue’, sans-serif; font-size: 32px;
+color: var(–white); line-height: 1; transition: all .3s;
+}
+
+.ss-lbl { font-family: ‘IBM Plex Mono’, monospace; font-size: 9px; color: var(–muted); text-transform: uppercase; letter-spacing: .1em; margin-top: 3px; }
+
+/* Progress bar */
+.sim-progress { height: 2px; background: var(–border); }
+.sim-progress-bar { height: 100%; background: var(–white); width: 0%; transition: width .2s linear; }
+
+/* ═══════════════════════════════════════
+TABLES PAGE
+═══════════════════════════════════════ */
+.tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(–border); border: 1px solid var(–border); }
+@media(max-width:900px) { .tables-grid { grid-template-columns: 1fr; } }
+
+.table-panel { background: var(–dark); }
+.table-controls { padding: 20px 20px 14px; border-bottom: 1px solid var(–border); }
+.table-body { padding: 0; }
+
+/* ═══════════════════════════════════════
+NOTIF
+═══════════════════════════════════════ */
+.notif {
+position: fixed; bottom: 24px; right: 24px;
+background: var(–white); color: var(–black);
+padding: 10px 18px; font-family: ‘IBM Plex Mono’, monospace;
+font-size: 12px; font-weight: 500;
+z-index: 300; opacity: 0;
+transform: translateY(12px); transition: all .25s ease;
+pointer-events: none; max-width: 320px;
+}
+
+.notif.show { opacity: 1; transform: translateY(0); }
+.notif.error { background: var(–danger); color: var(–white); }
+
+/* ═══════════════════════════════════════
+FORMULA DISPLAY
+═══════════════════════════════════════ */
+.formula-block {
+background: var(–mid); border: 1px solid var(–border);
+padding: 14px 18px; margin-bottom: 18px;
+font-family: ‘IBM Plex Mono’, monospace;
+}
+
+.formula-lbl { font-size: 9px; color: var(–muted); text-transform: uppercase; letter-spacing: .15em; margin-bottom: 8px; }
+.formula-line { font-size: 12px; color: var(–light); line-height: 1.9; }
+.formula-line .fv { color: var(–white); font-weight: 600; }
+.formula-line .fop { color: var(–muted); }
+.formula-line .fhl { color: var(–soft); }
+
+/* ═══════════════════════════════════════
+FOOTER
+═══════════════════════════════════════ */
+footer {
+position: relative; z-index: 1;
+border-top: 1px solid var(–border);
+padding: 24px 40px;
+display: flex; align-items: center; justify-content: space-between;
+background: var(–black);
+}
+
+.ft-name { font-family: ‘Bebas Neue’, sans-serif; font-size: 18px; color: var(–white); letter-spacing: .06em; }
+.ft-sub { font-family: ‘IBM Plex Mono’, monospace; font-size: 10px; color: var(–muted); margin-top: 2px; }
+.ft-right { font-family: ‘IBM Plex Mono’, monospace; font-size: 10px; color: var(–muted); text-align: right; }
+
+/* ═══════════════════════════════════════
+ANIMATIONS
+═══════════════════════════════════════ */
+.rh-num.flash { animation: flash .35s ease; }
+@keyframes flash {
+0%  { opacity: 1; }
+40% { opacity: .3; }
+100%{ opacity: 1; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- ════════ TOPBAR ════════ -->
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-name">Ketchameni Mougang Demarlye Ryckyelle</div>
+    <div class="brand-badge">ASR-3</div>
+  </div>
+  <nav class="topbar-nav">
+    <button class="tnav active" onclick="showNav(this,'erlB')">Erlang B</button>
+    <button class="tnav" onclick="showNav(this,'erlC')">Erlang C</button>
+    <button class="tnav" onclick="showNav(this,'simC')">Sim. Erlang C</button>
+    <button class="tnav" onclick="showNav(this,'simB')">Sim. Erlang B</button>
+    <button class="tnav" onclick="showNav(this,'tables')">Tables</button>
+  </nav>
+</header>
+
+<!-- ════════ MAIN ════════ -->
+
+<main class="main">
+
+<!-- HERO -->
+
+<div class="hero">
+  <div class="hero-eyebrow">Théorie des Files d'Attente · Erlang B &amp; C</div>
+  <h1>CALCUL DE<br><span class="outline">CANAUX</span><br>TÉLÉPHONIQUES</h1>
+  <p class="hero-sub">Dimensionnez vos canaux par simulation et par table d'Erlang. Résultats en temps réel selon le trafic et la probabilité de rejet.</p>
+</div>
+
+<!-- MOBILE NAV -->
+
+<div class="mode-tabs" id="mob-tabs">
+  <button class="mtab active" onclick="showNavM(this,'erlB')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>Erlang B
+  </button>
+  <button class="mtab" onclick="showNavM(this,'erlC')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Erlang C
+  </button>
+  <button class="mtab" onclick="showNavM(this,'simC')">SIM C</button>
+  <button class="mtab" onclick="showNavM(this,'simB')">SIM B</button>
+  <button class="mtab" onclick="showNavM(this,'tables')">TABLES</button>
+</div>
+
+<!-- ════ SECTION ERLANG B ════ -->
+
+<div id="sec-erlB" class="psec active">
+  <div class="grid2">
+    <!-- LEFT -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-label">Modèle 01 — Systèmes à perte</div>
+        <div class="panel-title">FORMULE ERLANG B</div>
+      </div>
+
+```
+  <div class="ibox">
+    <strong>Erlang B :</strong> Calcule la probabilité de blocage pour N canaux et un trafic A. Appels bloqués définitivement perdus. Trunks SIP, PABX, liaisons RNIS.
+  </div>
+
+  <div class="formula-block">
+    <div class="formula-lbl">Formule Erlang B (Riordan)</div>
+    <div class="formula-line"><span class="fv">B(N,A)</span> <span class="fop">= (A^N/N!) / Σ[k=0..N] A^k/k!</span></div>
+    <div class="formula-line"><span class="fv">B ← </span><span class="fop">(A×B) / (k + A×B)</span> <span class="fhl">— itératif</span></div>
+  </div>
+
+  <div class="fg">
+    <label>Trafic offert <i class="tip" data-t="A = λ × h (appels/sec × durée moy.)">?</i></label>
+    <div class="iw"><input type="number" id="bB-A" value="10" min="0.1" max="500" step="0.1"><span class="iunit">Erl</span></div>
+  </div>
+  <div class="fg">
+    <label>Probabilité de blocage cible <i class="tip" data-t="Entrez directement en % — ex: 2 pour 2%">?</i></label>
+    <div class="iw"><input type="number" id="bB-gos" value="2" min="0.001" max="50" step="0.001"><span class="iunit">%</span></div>
+  </div>
+  <div class="fg">
+    <label>Plage d'analyse</label>
+    <div class="iw2">
+      <div class="iw"><input type="number" id="bB-min" value="1" min="1"><span class="iunit">N min</span></div>
+      <div class="iw"><input type="number" id="bB-max" value="30" min="2"><span class="iunit">N max</span></div>
+    </div>
+  </div>
+
+  <!-- Traffic helper -->
+  <div class="subcard">
+    <div class="subcard-label">Calculer le trafic depuis les appels</div>
+    <div class="iw2" style="margin-bottom:10px;">
+      <div>
+        <label style="font-size:9px;margin-bottom:5px;">Appels / heure</label>
+        <div class="iw"><input type="number" id="bB-calls" value="120" min="1"><span class="iunit">app</span></div>
+      </div>
+      <div>
+        <label style="font-size:9px;margin-bottom:5px;">Durée moyenne</label>
+        <div class="iw"><input type="number" id="bB-dur" value="300" min="1"><span class="iunit">sec</span></div>
+      </div>
+    </div>
+    <button class="sub-calc-btn" onclick="calcTraffic('bB')">↳ Calculer &amp; injecter le trafic</button>
+  </div>
+
+  <button class="cbtn" onclick="calcB()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    CALCULER — ERLANG B
+  </button>
+</div>
+
+<!-- RIGHT -->
+<div class="res-col">
+  <div class="res-hero" id="bB-hero" data-n="—">
+    <div class="rh-label">CANAUX RECOMMANDÉS — ERLANG B</div>
+    <div class="rh-num" id="bB-N">—</div>
+    <div class="rh-unit">canaux nécessaires</div>
+    <div class="rh-rule"></div>
+    <div class="rh-meta">
+      <div><div class="rh-stat-num" id="bB-gos-r">—</div><div class="rh-stat-lbl">P. Blocage réelle</div></div>
+      <div><div class="rh-stat-num" id="bB-util-r">—</div><div class="rh-stat-lbl">Utilisation</div></div>
+      <div><div class="rh-stat-num">B</div><div class="rh-stat-lbl">Modèle</div></div>
+    </div>
+  </div>
+
+  <div class="sgrid">
+    <div class="scard"><div class="slbl">TRAFIC ÉCOULÉ</div><div class="sval" id="bB-s1">—</div><div class="sunit">Erlang</div><div class="sbar"><div class="sbar-f" id="bB-b1" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">CHARGE / CANAL</div><div class="sval" id="bB-s2">—</div><div class="sunit">Erl/canal</div><div class="sbar"><div class="sbar-f" id="bB-b2" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">TRAFIC PERDU</div><div class="sval" id="bB-s3">—</div><div class="sunit">Erlang</div><div class="sbar"><div class="sbar-f" id="bB-b3" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">MARGE SÉCURITÉ</div><div class="sval" id="bB-s4">—</div><div class="sunit">canaux libres</div><div class="sbar"><div class="sbar-f" id="bB-b4" style="width:0%"></div></div></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-header">
+      <span class="chart-title">P(blocage) vs Canaux — Erlang B</span>
+      <span class="chart-title" id="bB-chart-info" style="color:var(--dim);">—</span>
+    </div>
+    <div class="chart-area">
+      <canvas class="chart-canvas" id="chartB"></canvas>
+      <div class="chart-ph" id="chartB-ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Lancez un calcul pour voir la courbe
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);padding:0;">
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <span class="chart-title">TABLEAU DÉTAILLÉ — ERLANG B</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>N</th><th>P(blocage)</th><th>Traf. écoulé</th><th>Utilisation</th><th>Statut</th></tr></thead>
+        <tbody id="tbB"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Aucun calcul effectué</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ════ SECTION ERLANG C ════ -->
+
+<div id="sec-erlC" class="psec">
+  <div class="grid2">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-label">Modèle 02 — File d'attente</div>
+        <div class="panel-title">FORMULE ERLANG C</div>
+      </div>
+
+```
+  <div class="ibox">
+    <strong>Erlang C :</strong> Probabilité qu'un appel soit mis en attente. Appels en file, pas définitivement perdus. Centres d'appels, helpdesks, ACD.
+  </div>
+
+  <div class="formula-block">
+    <div class="formula-lbl">Formule Erlang C</div>
+    <div class="formula-line"><span class="fv">C(N,A)</span> <span class="fop">= [A^N/(N!·(1-ρ))] / [Σ + A^N/(N!·(1-ρ))]</span></div>
+    <div class="formula-line"><span class="fv">ρ</span> <span class="fop">= A/N</span> <span class="fhl"> — doit être &lt; 1</span></div>
+  </div>
+
+  <div class="fg">
+    <label>Trafic offert <i class="tip" data-t="Volume de trafic en Erlang">?</i></label>
+    <div class="iw"><input type="number" id="bC-A" value="10" min="0.1" max="500" step="0.1"><span class="iunit">Erl</span></div>
+  </div>
+  <div class="fg">
+    <label>Probabilité d'attente cible <i class="tip" data-t="% d'appels mis en attente acceptable">?</i></label>
+    <div class="iw"><input type="number" id="bC-gos" value="5" min="0.001" max="99" step="0.001"><span class="iunit">%</span></div>
+  </div>
+  <div class="fg">
+    <label>Temps cible de réponse</label>
+    <div class="iw"><input type="number" id="bC-t" value="20" min="1"><span class="iunit">sec</span></div>
+  </div>
+  <div class="fg">
+    <label>Durée moyenne appel</label>
+    <div class="iw"><input type="number" id="bC-h" value="300" min="1"><span class="iunit">sec</span></div>
+  </div>
+  <div class="fg">
+    <label>Plage</label>
+    <div class="iw2">
+      <div class="iw"><input type="number" id="bC-min" value="1" min="1"><span class="iunit">N min</span></div>
+      <div class="iw"><input type="number" id="bC-max" value="30" min="2"><span class="iunit">N max</span></div>
+    </div>
+  </div>
+
+  <div class="subcard">
+    <div class="subcard-label">Calculer le trafic</div>
+    <div class="iw2" style="margin-bottom:10px;">
+      <div><label style="font-size:9px;margin-bottom:5px;">Appels/heure</label>
+        <div class="iw"><input type="number" id="bC-calls" value="120" min="1"><span class="iunit">app</span></div></div>
+      <div><label style="font-size:9px;margin-bottom:5px;">Durée moy.</label>
+        <div class="iw"><input type="number" id="bC-dur" value="300" min="1"><span class="iunit">sec</span></div></div>
+    </div>
+    <button class="sub-calc-btn" onclick="calcTraffic('bC')">↳ Calculer &amp; injecter</button>
+  </div>
+
+  <button class="cbtn" onclick="calcC()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    CALCULER — ERLANG C
+  </button>
+</div>
+
+<div class="res-col">
+  <div class="res-hero" id="bC-hero" data-n="—">
+    <div class="rh-label">CANAUX RECOMMANDÉS — ERLANG C</div>
+    <div class="rh-num" id="bC-N">—</div>
+    <div class="rh-unit">canaux nécessaires</div>
+    <div class="rh-rule"></div>
+    <div class="rh-meta">
+      <div><div class="rh-stat-num" id="bC-gos-r">—</div><div class="rh-stat-lbl">P. Attente réelle</div></div>
+      <div><div class="rh-stat-num" id="bC-sl-r">—</div><div class="rh-stat-lbl">Niveau de service</div></div>
+      <div><div class="rh-stat-num" id="bC-util-r">—</div><div class="rh-stat-lbl">Utilisation</div></div>
+    </div>
+  </div>
+
+  <div class="sgrid">
+    <div class="scard"><div class="slbl">TRAFIC ÉCOULÉ</div><div class="sval" id="bC-s1">—</div><div class="sunit">Erlang</div><div class="sbar"><div class="sbar-f" id="bC-b1" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">CHARGE / CANAL</div><div class="sval" id="bC-s2">—</div><div class="sunit">Erl/canal</div><div class="sbar"><div class="sbar-f" id="bC-b2" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">TEMPS MOY. ATTENTE</div><div class="sval" id="bC-s3">—</div><div class="sunit">secondes</div><div class="sbar"><div class="sbar-f" id="bC-b3" style="width:0%"></div></div></div>
+    <div class="scard"><div class="slbl">NIV. SERVICE SL</div><div class="sval" id="bC-s4">—</div><div class="sunit">% dans temps cible</div><div class="sbar"><div class="sbar-f" id="bC-b4" style="width:0%"></div></div></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-header">
+      <span class="chart-title">P(attente) vs Canaux — Erlang C</span>
+    </div>
+    <div class="chart-area">
+      <canvas class="chart-canvas" id="chartC"></canvas>
+      <div class="chart-ph" id="chartC-ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Lancez un calcul
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);">
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border);">
+      <span class="chart-title">TABLEAU DÉTAILLÉ — ERLANG C</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>N</th><th>P(attente)</th><th>Util.</th><th>SL(%)</th><th>Statut</th></tr></thead>
+        <tbody id="tbC"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Aucun calcul</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ════ SECTION SIM C ════ -->
+
+<div id="sec-simC" class="psec">
+  <div style="border:1px solid var(--border);padding:20px 28px;margin-bottom:1px;background:var(--dark);">
+    <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--white);letter-spacing:.06em;">MODE SIMULATION — ERLANG C</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.12em;">FILE D'ATTENTE · DYNAMIQUE</div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);max-width:620px;line-height:1.7;">Définissez une plage de trafic et une probabilité d'attente cible. La simulation trace en temps réel l'évolution des canaux requis.</p>
+  </div>
+
+  <div class="sim-layout">
+    <div class="sim-controls">
+      <div class="panel-head" style="margin-bottom:20px;">
+        <div class="panel-label">Paramètres de simulation</div>
+        <div class="panel-title">CONFIG — ERLANG C</div>
+      </div>
+
+```
+  <div class="iw2 fg">
+    <div><label>Trafic min</label><div class="iw"><input type="number" id="sC-Amin" value="2" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+    <div><label>Trafic max</label><div class="iw"><input type="number" id="sC-Amax" value="20" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+  </div>
+  <div class="fg">
+    <label>P. attente cible <i class="tip" data-t="Probabilité d'attente maximale acceptable en %">?</i></label>
+    <div class="iw"><input type="number" id="sC-gos" value="5" min="0.001" max="99" step="0.001"><span class="iunit">%</span></div>
+  </div>
+  <div class="iw2 fg">
+    <div><label>Durée moy.</label><div class="iw"><input type="number" id="sC-h" value="300" min="1"><span class="iunit">sec</span></div></div>
+    <div><label>Temps cible</label><div class="iw"><input type="number" id="sC-t" value="20" min="1"><span class="iunit">sec</span></div></div>
+  </div>
+  <div class="iw2 fg">
+    <div><label>Pas</label><div class="iw"><input type="number" id="sC-step" value="0.5" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+    <div><label>Vitesse</label><div class="iw"><input type="number" id="sC-speed" value="80" min="20" max="500"><span class="iunit">ms</span></div></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+    <button class="sim-btn" id="sCstart" onclick="startSimC()">▶ LANCER LA SIMULATION</button>
+    <button class="sim-btn stop" id="sCstop" onclick="stopSimC()" style="display:none;">■ ARRÊTER</button>
+    <button class="sim-btn reset" onclick="resetSimC()">↺ RÉINITIALISER</button>
+  </div>
+</div>
+
+<div class="sim-results">
+  <div class="sim-stats">
+    <div class="sim-stat"><div class="ss-num" id="sC-st1">—</div><div class="ss-lbl">Trafic (Erl)</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sC-st2">—</div><div class="ss-lbl">Canaux N</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sC-st3">—</div><div class="ss-lbl">P(attente)</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sC-st4">—</div><div class="ss-lbl">Utilisation</div></div>
+  </div>
+  <div class="sim-progress"><div class="sim-progress-bar" id="sC-prog"></div></div>
+
+  <div style="padding:16px 20px;flex:1;">
+    <div class="chart-header"><span class="chart-title">ÉVOLUTION DYNAMIQUE — CANAUX REQUIS VS TRAFIC (ERLANG C)</span></div>
+    <div class="chart-area" style="height:220px;">
+      <canvas class="chart-canvas" id="chartSimC"></canvas>
+      <div class="chart-ph" id="chartSimC-ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Lancez la simulation
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);">
+    <div style="padding:10px 20px;border-bottom:1px solid var(--border);">
+      <span class="chart-title">RÉSULTATS SIMULATION ERLANG C</span>
+    </div>
+    <div class="tbl-wrap" style="max-height:240px;">
+      <table>
+        <thead><tr><th>Trafic A</th><th>Canaux N</th><th>P(attente)</th><th>Util.</th><th>SL(%)</th></tr></thead>
+        <tbody id="simC-tb"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Aucune simulation</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ════ SECTION SIM B ════ -->
+
+<div id="sec-simB" class="psec">
+  <div style="border:1px solid var(--border);padding:20px 28px;margin-bottom:1px;background:var(--dark);">
+    <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--white);letter-spacing:.06em;">MODE SIMULATION — ERLANG B</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.12em;">SYSTÈMES À PERTE · TEMPS RÉEL</div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);max-width:620px;line-height:1.7;">Définissez une plage de trafic et une probabilité de blocage cible. La simulation trace dynamiquement l'évolution des canaux.</p>
+  </div>
+
+  <div class="sim-layout">
+    <div class="sim-controls">
+      <div class="panel-head" style="margin-bottom:20px;">
+        <div class="panel-label">Paramètres de simulation</div>
+        <div class="panel-title">CONFIG — ERLANG B</div>
+      </div>
+
+```
+  <div class="iw2 fg">
+    <div><label>Trafic min</label><div class="iw"><input type="number" id="sB-Amin" value="1" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+    <div><label>Trafic max</label><div class="iw"><input type="number" id="sB-Amax" value="20" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+  </div>
+  <div class="fg">
+    <label>P. blocage cible <i class="tip" data-t="Probabilité de blocage maximale acceptable en %">?</i></label>
+    <div class="iw"><input type="number" id="sB-gos" value="2" min="0.001" max="50" step="0.001"><span class="iunit">%</span></div>
+  </div>
+  <div class="iw2 fg">
+    <div><label>Canal max</label><div class="iw"><input type="number" id="sB-maxN" value="40" min="5"><span class="iunit">N</span></div></div>
+    <div><label>Pas</label><div class="iw"><input type="number" id="sB-step" value="0.5" min="0.1" step="0.1"><span class="iunit">Erl</span></div></div>
+  </div>
+  <div class="fg">
+    <label>Vitesse</label>
+    <div class="iw"><input type="number" id="sB-speed" value="80" min="20" max="500"><span class="iunit">ms/étape</span></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+    <button class="sim-btn" id="sBstart" onclick="startSimB()">▶ LANCER LA SIMULATION</button>
+    <button class="sim-btn stop" id="sBstop" onclick="stopSimB()" style="display:none;">■ ARRÊTER</button>
+    <button class="sim-btn reset" onclick="resetSimB()">↺ RÉINITIALISER</button>
+  </div>
+</div>
+
+<div class="sim-results">
+  <div class="sim-stats">
+    <div class="sim-stat"><div class="ss-num" id="sB-st1">—</div><div class="ss-lbl">Trafic (Erl)</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sB-st2">—</div><div class="ss-lbl">Canaux N</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sB-st3">—</div><div class="ss-lbl">P(blocage)</div></div>
+    <div class="sim-stat"><div class="ss-num" id="sB-st4">—</div><div class="ss-lbl">Utilisation</div></div>
+  </div>
+  <div class="sim-progress"><div class="sim-progress-bar" id="sB-prog"></div></div>
+
+  <div style="padding:16px 20px;flex:1;">
+    <div class="chart-header"><span class="chart-title">ÉVOLUTION DYNAMIQUE — CANAUX REQUIS VS TRAFIC (ERLANG B)</span></div>
+    <div class="chart-area" style="height:220px;">
+      <canvas class="chart-canvas" id="chartSimB"></canvas>
+      <div class="chart-ph" id="chartSimB-ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Lancez la simulation
+      </div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);">
+    <div style="padding:10px 20px;border-bottom:1px solid var(--border);">
+      <span class="chart-title">RÉSULTATS SIMULATION ERLANG B</span>
+    </div>
+    <div class="tbl-wrap" style="max-height:240px;">
+      <table>
+        <thead><tr><th>Trafic A</th><th>Canaux N</th><th>P(blocage)</th><th>Util.</th><th>Statut</th></tr></thead>
+        <tbody id="simB-tb"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Aucune simulation</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ════ SECTION TABLES ════ -->
+
+<div id="sec-tables" class="psec">
+  <div style="border:1px solid var(--border);padding:18px 24px;margin-bottom:1px;background:var(--dark);">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--white);letter-spacing:.06em;margin-bottom:4px;">TABLES DE RÉFÉRENCE ERLANG</div>
+    <p style="font-size:12px;color:var(--muted);">Valeurs pré-calculées par l'algorithme itératif — cellules en vert = satisfait le GOS cible</p>
+  </div>
+
+  <div class="tables-grid">
+    <div class="table-panel">
+      <div class="table-controls">
+        <div class="panel-label" style="margin-bottom:12px;">TABLE ERLANG B — P(BLOCAGE)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div><label style="font-size:9px;margin-bottom:4px;">GOS cible (%)</label>
+            <div class="iw"><input type="number" id="refB-gos" value="2" min="0.001" max="20" step="0.001" onchange="buildRefB()"><span class="iunit">%</span></div></div>
+          <div><label style="font-size:9px;margin-bottom:4px;">Max N</label>
+            <div class="iw"><input type="number" id="refB-maxN" value="15" min="3" max="40" onchange="buildRefB()"></div></div>
+          <div><label style="font-size:9px;margin-bottom:4px;">Max A (Erl)</label>
+            <div class="iw"><input type="number" id="refB-maxA" value="12" min="1" max="100" onchange="buildRefB()"></div></div>
+        </div>
+      </div>
+      <div class="tbl-wrap" style="max-height:400px;" id="refB-wrap"></div>
+    </div>
+
+```
+<div class="table-panel" style="border-left:1px solid var(--border);">
+  <div class="table-controls">
+    <div class="panel-label" style="margin-bottom:12px;">TABLE ERLANG C — P(ATTENTE)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div><label style="font-size:9px;margin-bottom:4px;">GOS cible (%)</label>
+        <div class="iw"><input type="number" id="refC-gos" value="5" min="0.001" max="99" step="0.001" onchange="buildRefC()"><span class="iunit">%</span></div></div>
+      <div><label style="font-size:9px;margin-bottom:4px;">Max N</label>
+        <div class="iw"><input type="number" id="refC-maxN" value="15" min="3" max="40" onchange="buildRefC()"></div></div>
+      <div><label style="font-size:9px;margin-bottom:4px;">Max A (Erl)</label>
+        <div class="iw"><input type="number" id="refC-maxA" value="12" min="1" max="100" onchange="buildRefC()"></div></div>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="max-height:400px;" id="refC-wrap"></div>
+</div>
+```
+
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div>
+    <div class="ft-name">Ketchameni Mougang Demarlye Ryckyelle</div>
+    <div class="ft-sub">ASR-3 &nbsp;·&nbsp; Calculateur Erlang B &amp; C &nbsp;·&nbsp; Théorie des Files d'Attente</div>
+  </div>
+  <div class="ft-right">
+    Algorithme Riordan (1956)<br>
+    © 2025 — Tous droits réservés
+  </div>
+</footer>
+
+<div class="notif" id="notif"></div>
+
+<script>
+/* ══════════════════════════════
+   ERLANG ENGINE
+══════════════════════════════ */
+function erlangB(N,A){
+  if(N<=0)return 1;if(A<=0)return 0;
+  let B=1;for(let k=1;k<=N;k++)B=(A*B)/(k+A*B);return B;
+}
+function erlangC(N,A){
+  if(A<=0)return 0;const r=A/N;if(r>=1)return 1;
+  const B=erlangB(N,A);return B/(r+(1-r)*B);
+}
+function serviceLevel(N,A,t,h){
+  const r=A/N;if(r>=1)return 0;
+  return Math.max(0,Math.min(1,1-erlangC(N,A)*Math.exp(-(N-A)*(1/h)*t)));
+}
+function avgWait(N,A,h){
+  const r=A/N;if(r>=1)return Infinity;
+  return(erlangC(N,A)*h)/((N*(1-r)));
+}
+function findN(A,gos,mode,mx){
+  for(let n=1;n<=mx;n++){
+    if((mode==='B'?erlangB(n,A):erlangC(n,A))<=gos)return n;
+  }return mx;
+}
+
+/* ══════════════════════════════
+   NAV
+══════════════════════════════ */
+function showNav(btn,s){
+  document.querySelectorAll('.tnav').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');_sec(s);
+}
+function showNavM(btn,s){
+  document.querySelectorAll('#mob-tabs .mtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');_sec(s);
+}
+function _sec(s){
+  document.querySelectorAll('.psec').forEach(p=>p.classList.remove('active'));
+  document.getElementById('sec-'+s).classList.add('active');
+  if(s==='tables'){buildRefB();buildRefC();}
+}
+
+/* ══════════════════════════════
+   TRAFFIC HELPER
+══════════════════════════════ */
+function calcTraffic(pfx){
+  const c=parseFloat(document.getElementById(pfx+'-calls').value)||0;
+  const d=parseFloat(document.getElementById(pfx+'-dur').value)||0;
+  const A=(c/3600)*d;
+  document.getElementById(pfx+'-A').value=A.toFixed(3);
+  ntf('Trafic calculé : '+A.toFixed(3)+' Erlang');
+}
+
+/* ══════════════════════════════
+   ERLANG B
+══════════════════════════════ */
+function calcB(){
+  const A=parseFloat(document.getElementById('bB-A').value);
+  const gosRaw=parseFloat(document.getElementById('bB-gos').value)/100;
+  const mn=parseInt(document.getElementById('bB-min').value)||1;
+  const mx=parseInt(document.getElementById('bB-max').value)||30;
+  if(isNaN(A)||A<=0){ntf('⚠ Trafic invalide',true);return;}
+  const N=findN(A,gosRaw,'B',mx);
+  const gR=erlangB(N,A);const util=A/N;
+  const carried=A*(1-gR);const lost=A*gR;const margin=Math.max(0,N-Math.ceil(A));
+  animN('bB-N',N);
+  document.getElementById('bB-hero').setAttribute('data-n',N);
+  document.getElementById('bB-gos-r').textContent=(gR*100).toFixed(4)+'%';
+  document.getElementById('bB-util-r').textContent=(util*100).toFixed(1)+'%';
+  animV('bB-s1',carried,2);animV('bB-s2',A/N,3);animV('bB-s3',lost,3);animV('bB-s4',margin,0);
+  sf('bB-b1',Math.min(100,(carried/A)*100));sf('bB-b2',Math.min(100,util*100));
+  sf('bB-b3',Math.min(100,gR*300));sf('bB-b4',Math.min(100,(margin/N)*200));
+  buildTblB(A,gosRaw,mn,mx,N);
+  drawCurve('chartB','chartB-ph',A,gosRaw,mn,mx,N,'B');
+  document.getElementById('bB-chart-info').textContent='A='+A.toFixed(1)+' Erl | GOS='+( gosRaw*100).toFixed(2)+'%';
+  ntf('✓ Erlang B — '+N+' canaux recommandés');
+}
+
+/* ══════════════════════════════
+   ERLANG C
+══════════════════════════════ */
+function calcC(){
+  const A=parseFloat(document.getElementById('bC-A').value);
+  const gosRaw=parseFloat(document.getElementById('bC-gos').value)/100;
+  const t=parseFloat(document.getElementById('bC-t').value)||20;
+  const h=parseFloat(document.getElementById('bC-h').value)||300;
+  const mn=parseInt(document.getElementById('bC-min').value)||1;
+  const mx=parseInt(document.getElementById('bC-max').value)||30;
+  if(isNaN(A)||A<=0){ntf('⚠ Trafic invalide',true);return;}
+  const N=findN(A,gosRaw,'C',mx);
+  const gR=erlangC(N,A);const util=A/N;
+  const sl=serviceLevel(N,A,t,h);const aw=avgWait(N,A,h);
+  animN('bC-N',N);
+  document.getElementById('bC-hero').setAttribute('data-n',N);
+  document.getElementById('bC-gos-r').textContent=(gR*100).toFixed(4)+'%';
+  document.getElementById('bC-sl-r').textContent=(sl*100).toFixed(1)+'%';
+  document.getElementById('bC-util-r').textContent=(util*100).toFixed(1)+'%';
+  animV('bC-s1',A,2);animV('bC-s2',A/N,3);animV('bC-s3',isFinite(aw)?aw:0,1);animV('bC-s4',sl*100,1);
+  sf('bC-b1',80);sf('bC-b2',Math.min(100,util*100));sf('bC-b3',Math.min(100,gR*200));sf('bC-b4',sl*100);
+  buildTblC(A,gosRaw,t,h,mn,mx,N);
+  drawCurve('chartC','chartC-ph',A,gosRaw,mn,mx,N,'C');
+  ntf('✓ Erlang C — '+N+' canaux recommandés');
+}
+
+/* ══════════════════════════════
+   TABLE BUILDERS
+══════════════════════════════ */
+function buildTblB(A,gosRaw,mn,mx,optN){
+  const tb=document.getElementById('tbB');tb.innerHTML='';
+  for(let n=mn;n<=mx;n++){
+    const g=erlangB(n,A);const u=A/n;const c=A*(1-g);
+    const tr=document.createElement('tr');
+    if(n===optN)tr.classList.add('hl');
+    let bc;
+    if(n===optN) bc='<span class="bc bc-ok" style="border-color:#fff;color:#fff;">★ OPTIMAL</span>';
+    else if(g<=gosRaw*0.5) bc='<span class="bc bc-ok">✓ BON</span>';
+    else if(g<=gosRaw)     bc='<span class="bc bc-ok">✓ OK</span>';
+    else if(g<=gosRaw*2)   bc='<span class="bc bc-w">⚠ LIMITE</span>';
+    else                   bc='<span class="bc bc-bad">✗ INSUFF.</span>';
+    tr.innerHTML=`<td><b>${n}</b></td><td>${(g*100).toFixed(4)}%</td><td>${c.toFixed(3)}</td><td>${Math.min(100,u*100).toFixed(1)}%</td><td>${bc}</td>`;
+    tb.appendChild(tr);
+  }
+}
+function buildTblC(A,gosRaw,t,h,mn,mx,optN){
+  const tb=document.getElementById('tbC');tb.innerHTML='';
+  for(let n=mn;n<=mx;n++){
+    const g=erlangC(n,A);const u=A/n;const sl=serviceLevel(n,A,t,h);
+    const tr=document.createElement('tr');
+    if(n===optN)tr.classList.add('hl');
+    let bc;
+    if(n===optN) bc='<span class="bc bc-ok" style="border-color:#fff;color:#fff;">★ OPTIMAL</span>';
+    else if(g<=gosRaw) bc='<span class="bc bc-ok">✓ OK</span>';
+    else if(g<=gosRaw*2) bc='<span class="bc bc-w">⚠ LIMITE</span>';
+    else bc='<span class="bc bc-bad">✗ INSUFF.</span>';
+    tr.innerHTML=`<td><b>${n}</b></td><td>${(g*100).toFixed(4)}%</td><td>${Math.min(100,u*100).toFixed(1)}%</td><td>${(sl*100).toFixed(1)}%</td><td>${bc}</td>`;
+    tb.appendChild(tr);
+  }
+}
+
+/* ══════════════════════════════
+   REFERENCE TABLES
+══════════════════════════════ */
+function buildRefB(){
+  const gos=parseFloat(document.getElementById('refB-gos').value)/100||0.02;
+  const maxN=parseInt(document.getElementById('refB-maxN').value)||15;
+  const maxA=parseFloat(document.getElementById('refB-maxA').value)||12;
+  const inc=maxA<=5?.5:maxA<=15?1:2;
+  const steps=[];for(let a=inc;a<=maxA+.001;a+=inc)steps.push(parseFloat(a.toFixed(2)));
+  let h=`<table style="font-size:11px;"><thead><tr><th style="position:sticky;left:0;background:#111;z-index:3;">A (Erl)</th>`;
+  for(let n=1;n<=maxN;n++)h+=`<th>N=${n}</th>`;h+=`</tr></thead><tbody>`;
+  steps.forEach(a=>{
+    h+=`<tr><td style="font-weight:600;position:sticky;left:0;background:#0A0A0A;z-index:1;">${a.toFixed(inc<1?1:0)}</td>`;
+    for(let n=1;n<=maxN;n++){
+      const b=erlangB(n,a);const ok=b<=gos;
+      const prev=n>1?erlangB(n-1,a):1;const isOpt=ok&&(n===1||prev>gos);
+      let s=isOpt?'background:#1E1E1E;color:#fff;font-weight:700;':ok?'color:#44FF88;':'color:#333;';
+      h+=`<td style="${s}">${(b*100).toFixed(2)}%</td>`;
+    }h+=`</tr>`;
+  });h+=`</tbody></table>`;
+  document.getElementById('refB-wrap').innerHTML=h;
+}
+function buildRefC(){
+  const gos=parseFloat(document.getElementById('refC-gos').value)/100||0.05;
+  const maxN=parseInt(document.getElementById('refC-maxN').value)||15;
+  const maxA=parseFloat(document.getElementById('refC-maxA').value)||12;
+  const inc=maxA<=5?.5:maxA<=15?1:2;
+  const steps=[];for(let a=inc;a<=maxA+.001;a+=inc)steps.push(parseFloat(a.toFixed(2)));
+  let h=`<table style="font-size:11px;"><thead><tr><th style="position:sticky;left:0;background:#111;z-index:3;">A (Erl)</th>`;
+  for(let n=1;n<=maxN;n++)h+=`<th>N=${n}</th>`;h+=`</tr></thead><tbody>`;
+  steps.forEach(a=>{
+    h+=`<tr><td style="font-weight:600;position:sticky;left:0;background:#0A0A0A;z-index:1;">${a.toFixed(inc<1?1:0)}</td>`;
+    for(let n=1;n<=maxN;n++){
+      const r=a/n;if(r>=1){h+=`<td style="color:#222;">—</td>`;continue;}
+      const c=erlangC(n,a);const ok=c<=gos;
+      const prev=n>1?erlangC(n-1,a):1;const prevOk=n>1&&a/(n-1)<1?prev<=gos:false;
+      const isOpt=ok&&!prevOk;
+      let s=isOpt?'background:#1E1E1E;color:#fff;font-weight:700;':ok?'color:#44FF88;':'color:#333;';
+      h+=`<td style="${s}">${(c*100).toFixed(2)}%</td>`;
+    }h+=`</tr>`;
+  });h+=`</tbody></table>`;
+  document.getElementById('refC-wrap').innerHTML=h;
+}
+
+/* ══════════════════════════════
+   CHART
+══════════════════════════════ */
+function drawCurve(cId,phId,A,gosRaw,mn,mx,optN,mode){
+  const canvas=document.getElementById(cId);
+  document.getElementById(phId).style.display='none';
+  const ctx=canvas.getContext('2d');
+  const W=canvas.parentElement.offsetWidth;const H=canvas.parentElement.offsetHeight;
+  canvas.width=W;canvas.height=H;
+  const pad={top:20,right:16,bottom:34,left:54};
+  const cw=W-pad.left-pad.right;const ch=H-pad.top-pad.bottom;
+  const pts=[];for(let n=mn;n<=mx;n++){const p=(mode==='B')?erlangB(n,A):erlangC(n,A);pts.push({n,p});}
+  const maxP=Math.max(...pts.map(d=>d.p),gosRaw*2);
+  const xS=n=>pad.left+((n-mn)/(mx-mn))*cw;
+  const yS=p=>pad.top+ch-(p/maxP)*ch;
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pad.top+(ch/4)*i;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(pad.left+cw,y);ctx.stroke();
+    const v=maxP-(maxP/4)*i;ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='right';
+    ctx.fillText((v*100).toFixed(1)+'%',pad.left-5,y+3);
+  }
+  // X labels
+  const sx=Math.max(1,Math.floor((mx-mn)/10));
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+  for(let n=mn;n<=mx;n+=sx)ctx.fillText(n,xS(n),H-6);
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='10px IBM Plex Sans,sans-serif';ctx.textAlign='center';
+  ctx.fillText('N (canaux)',W/2,H-1);
+  // GOS line
+  const yT=yS(gosRaw);
+  ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(255,68,68,.6)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.left,yT);ctx.lineTo(pad.left+cw,yT);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,68,68,.8)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='left';
+  ctx.fillText('GOS='+(gosRaw*100).toFixed(2)+'%',pad.left+3,yT-3);
+  // Fill
+  const g=ctx.createLinearGradient(0,pad.top,0,pad.top+ch);
+  g.addColorStop(0,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,.01)');
+  ctx.beginPath();
+  pts.forEach((d,i)=>{if(i===0)ctx.moveTo(xS(d.n),yS(d.p));else ctx.lineTo(xS(d.n),yS(d.p));});
+  ctx.lineTo(xS(pts[pts.length-1].n),pad.top+ch);ctx.lineTo(xS(pts[0].n),pad.top+ch);
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  // Line
+  ctx.beginPath();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.8;ctx.lineJoin='round';
+  pts.forEach((d,i)=>{if(i===0)ctx.moveTo(xS(d.n),yS(d.p));else ctx.lineTo(xS(d.n),yS(d.p));});
+  ctx.stroke();
+  // Dots
+  pts.forEach(d=>{
+    ctx.beginPath();ctx.arc(xS(d.n),yS(d.p),d.n===optN?6:3,0,Math.PI*2);
+    ctx.fillStyle=d.n===optN?'#fff':'rgba(255,255,255,.5)';
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=d.n===optN?2:1;ctx.fill();ctx.stroke();
+  });
+  // Label
+  const op=pts.find(d=>d.n===optN);
+  if(op){const ox=xS(optN);const oy=yS(op.p);
+    ctx.fillStyle='#fff';ctx.font='bold 10px IBM Plex Mono,monospace';ctx.textAlign=ox>W*.8?'right':'left';
+    ctx.fillText('N='+optN,ox+(ox>W*.8?-9:9),oy-9);}
+}
+
+function drawSimChart(cId,phId,data){
+  const canvas=document.getElementById(cId);
+  document.getElementById(phId).style.display='none';
+  const ctx=canvas.getContext('2d');
+  const W=canvas.parentElement.offsetWidth;const H=canvas.parentElement.offsetHeight;
+  canvas.width=W;canvas.height=H;
+  if(data.length<2)return;
+  const pad={top:20,right:16,bottom:34,left:40};
+  const cw=W-pad.left-pad.right;const ch=H-pad.top-pad.bottom;
+  const xs=data.map(d=>d.x);const ys=data.map(d=>d.y);
+  const minX=Math.min(...xs);const maxX=Math.max(...xs);
+  const maxY=Math.max(...ys)+2;
+  const xS=x=>pad.left+((x-minX)/(maxX-minX||1))*cw;
+  const yS=y=>pad.top+ch-(y/(maxY||1))*ch;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pad.top+(ch/4)*i;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(pad.left+cw,y);ctx.stroke();
+    const v=maxY-((maxY)/4)*i;ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='right';
+    ctx.fillText(Math.round(v),pad.left-4,y+3);
+  }
+  const sx2=Math.max(1,Math.floor(data.length/8));
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+  data.filter((_,i)=>i%sx2===0).forEach(d=>ctx.fillText(d.x.toFixed(1),xS(d.x),H-5));
+  ctx.fillStyle='rgba(255,255,255,.2)';ctx.font='9px IBM Plex Sans,sans-serif';ctx.textAlign='center';
+  ctx.fillText('Trafic A (Erlang)',W/2,H-1);
+  // Fill
+  const g=ctx.createLinearGradient(0,pad.top,0,pad.top+ch);
+  g.addColorStop(0,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath();
+  data.forEach((d,i)=>{if(i===0)ctx.moveTo(xS(d.x),yS(d.y));else ctx.lineTo(xS(d.x),yS(d.y));});
+  ctx.lineTo(xS(data[data.length-1].x),pad.top+ch);ctx.lineTo(xS(data[0].x),pad.top+ch);
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  // Line
+  ctx.beginPath();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.8;ctx.lineJoin='round';
+  data.forEach((d,i)=>{if(i===0)ctx.moveTo(xS(d.x),yS(d.y));else ctx.lineTo(xS(d.x),yS(d.y));});
+  ctx.stroke();
+  // Last dot
+  if(data.length>0){const last=data[data.length-1];
+    ctx.beginPath();ctx.arc(xS(last.x),yS(last.y),5,0,Math.PI*2);
+    ctx.fillStyle='#fff';ctx.fill();}
+}
+
+/* ══════════════════════════════
+   SIMULATION C
+══════════════════════════════ */
+let sCTimer=null,sCData=[],sCIdx=0,sCSteps=[];
+function startSimC(){
+  const Amin=parseFloat(document.getElementById('sC-Amin').value)||2;
+  const Amax=parseFloat(document.getElementById('sC-Amax').value)||20;
+  const gos=parseFloat(document.getElementById('sC-gos').value)/100||.05;
+  const h=parseFloat(document.getElementById('sC-h').value)||300;
+  const t=parseFloat(document.getElementById('sC-t').value)||20;
+  const step=parseFloat(document.getElementById('sC-step').value)||.5;
+  const spd=parseInt(document.getElementById('sC-speed').value)||80;
+  sCSteps=[];for(let a=Amin;a<=Amax+.001;a+=step)sCSteps.push(parseFloat(a.toFixed(3)));
+  sCData=[];sCIdx=0;
+  document.getElementById('simC-tb').innerHTML='';
+  document.getElementById('sCstart').style.display='none';
+  document.getElementById('sCstop').style.display='';
+  sCTimer=setInterval(()=>{
+    if(sCIdx>=sCSteps.length){stopSimC();return;}
+    const A=sCSteps[sCIdx++];
+    const N=findN(A,gos,'C',80);const C=erlangC(N,A);const util=A/N;
+    const sl=serviceLevel(N,A,t,h);
+    sCData.push({x:A,y:N});
+    document.getElementById('sC-st1').textContent=A.toFixed(2);
+    document.getElementById('sC-st2').textContent=N;
+    document.getElementById('sC-st3').textContent=(C*100).toFixed(2)+'%';
+    document.getElementById('sC-st4').textContent=(util*100).toFixed(1)+'%';
+    document.getElementById('sC-prog').style.width=((sCIdx/sCSteps.length)*100)+'%';
+    drawSimChart('chartSimC','chartSimC-ph',sCData);
+    const tb=document.getElementById('simC-tb');
+    if(sCIdx===1)tb.innerHTML='';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${A.toFixed(2)}</td><td><b>${N}</b></td><td>${(C*100).toFixed(3)}%</td><td>${(util*100).toFixed(1)}%</td><td>${(sl*100).toFixed(1)}%</td>`;
+    tb.insertBefore(tr,tb.firstChild);
+  },spd);
+}
+function stopSimC(){clearInterval(sCTimer);sCTimer=null;document.getElementById('sCstart').style.display='';document.getElementById('sCstop').style.display='none';}
+function resetSimC(){stopSimC();sCData=[];sCIdx=0;['sC-st1','sC-st2','sC-st3','sC-st4'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('sC-prog').style.width='0%';document.getElementById('simC-tb').innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Réinitialisé</td></tr>';document.getElementById('chartSimC-ph').style.display='';}
+
+/* ══════════════════════════════
+   SIMULATION B
+══════════════════════════════ */
+let sBTimer=null,sBData=[],sBIdx=0,sBSteps=[];
+function startSimB(){
+  const Amin=parseFloat(document.getElementById('sB-Amin').value)||1;
+  const Amax=parseFloat(document.getElementById('sB-Amax').value)||20;
+  const gos=parseFloat(document.getElementById('sB-gos').value)/100||.02;
+  const maxN=parseInt(document.getElementById('sB-maxN').value)||40;
+  const step=parseFloat(document.getElementById('sB-step').value)||.5;
+  const spd=parseInt(document.getElementById('sB-speed').value)||80;
+  sBSteps=[];for(let a=Amin;a<=Amax+.001;a+=step)sBSteps.push(parseFloat(a.toFixed(3)));
+  sBData=[];sBIdx=0;
+  document.getElementById('simB-tb').innerHTML='';
+  document.getElementById('sBstart').style.display='none';
+  document.getElementById('sBstop').style.display='';
+  sBTimer=setInterval(()=>{
+    if(sBIdx>=sBSteps.length){stopSimB();return;}
+    const A=sBSteps[sBIdx++];
+    const N=findN(A,gos,'B',maxN);const B=erlangB(N,A);const util=A/N;
+    sBData.push({x:A,y:N});
+    document.getElementById('sB-st1').textContent=A.toFixed(2);
+    document.getElementById('sB-st2').textContent=N;
+    document.getElementById('sB-st3').textContent=(B*100).toFixed(2)+'%';
+    document.getElementById('sB-st4').textContent=(util*100).toFixed(1)+'%';
+    document.getElementById('sB-prog').style.width=((sBIdx/sBSteps.length)*100)+'%';
+    drawSimChart('chartSimB','chartSimB-ph',sBData);
+    const tb=document.getElementById('simB-tb');
+    if(sBIdx===1)tb.innerHTML='';
+    const tr=document.createElement('tr');
+    let bc=B<=gos?'<span class="bc bc-ok">✓ OK</span>':B<=gos*2?'<span class="bc bc-w">⚠</span>':'<span class="bc bc-bad">✗</span>';
+    tr.innerHTML=`<td>${A.toFixed(2)}</td><td><b>${N}</b></td><td>${(B*100).toFixed(3)}%</td><td>${(util*100).toFixed(1)}%</td><td>${bc}</td>`;
+    tb.insertBefore(tr,tb.firstChild);
+  },spd);
+}
+function stopSimB(){clearInterval(sBTimer);sBTimer=null;document.getElementById('sBstart').style.display='';document.getElementById('sBstop').style.display='none';}
+function resetSimB(){stopSimB();sBData=[];sBIdx=0;['sB-st1','sB-st2','sB-st3','sB-st4'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('sB-prog').style.width='0%';document.getElementById('simB-tb').innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--dim);">Réinitialisé</td></tr>';document.getElementById('chartSimB-ph').style.display='';}
+
+/* ══════════════════════════════
+   UTILS
+══════════════════════════════ */
+function animN(id,target){
+  const el=document.getElementById(id);el.classList.add('flash');
+  let c=0;const inc=target/25;
+  const iv=setInterval(()=>{c+=inc;if(c>=target){c=target;clearInterval(iv);}el.textContent=Math.round(c);},16);
+  setTimeout(()=>el.classList.remove('flash'),400);
+}
+function animV(id,target,dec){
+  const el=document.getElementById(id);let c=0;const inc=target/25;
+  const iv=setInterval(()=>{c+=inc;if(c>=target){c=target;clearInterval(iv);}el.textContent=c.toFixed(dec);},16);
+}
+function sf(id,pct){setTimeout(()=>document.getElementById(id).style.width=pct+'%',100);}
+let ntimer;
+function ntf(msg,err){
+  const el=document.getElementById('notif');
+  el.textContent=msg;el.className='notif'+(err?' error':'');
+  el.classList.add('show');clearTimeout(ntimer);ntimer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+window.addEventListener('resize',()=>{});
+</script>
+
+</body>
+</html>
